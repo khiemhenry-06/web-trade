@@ -187,11 +187,26 @@ function Workspace({
         client.dispose();
       });
   }
+  const remember = useCallback(
+    (time: number) => {
+      if (!storage) return;
+      try {
+        localStorage.setItem(storage, String(time));
+      } catch {
+        /* Session remains usable in memory. */
+      }
+    },
+    [storage],
+  );
   const init = useRef(false);
   useEffect(() => {
     if (busy || !candles.length || init.current || session.restoredTime === undefined) return;
     init.current = true;
-    const startAt = session.restoredTime || start || 0;
+    // Replay may have stepped back and been reloaded before the worker caught the book up.
+    // The saved cursor wins and the book is rewound to it, as the interrupted analysis would have done.
+    const cursor = live ? 0 : (session.restoredCursor ?? 0);
+    if (cursor && cursor < session.restoredTime) session.rewind(cursor);
+    const startAt = cursor || session.restoredTime || start || 0;
     const savedIndex = candles.findLastIndex((c) => c.time <= startAt);
     const k = startAt
       ? Math.max(0, savedIndex)
@@ -219,6 +234,10 @@ function Workspace({
       );
     const offset = longWindow ? 0 : Math.max(0, prefix.length - 400 - historyLength);
     const sent = offset ? prefix.slice(offset) : prefix;
+    // The book only catches up once the worker answers. Persist the earliest candle it can be
+    // reconciled to right away, so a reload in between cannot land on a later candle.
+    if (!live && old >= 0 && candles[Math.min(old, index)])
+      remember(candles[Math.min(old, index)].time);
     engine.current
       .run({ type: "analyze", input, candles: sent, history: historyLength })
       .then(({ a: result, marks: newMarks }) => {
@@ -246,13 +265,7 @@ function Workspace({
         render(result);
         done(index);
         const settings = useApp.getState();
-        if (storage) {
-          try {
-            localStorage.setItem(storage, String(bar.time));
-          } catch {
-            /* Session remains usable in memory. */
-          }
-        }
+        remember(bar.time);
         const fresh = old < index && old >= 0 && !changed && !quiz;
         if (fresh) {
           const hit = result.events.find(

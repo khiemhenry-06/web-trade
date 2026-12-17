@@ -396,7 +396,15 @@ export function ReportView({ run, stale }: { run: Run; stale: boolean }) {
         </span>
         <small>
           {run.symbol} · {run.tf} · {run.provider} · {date(run.start)} – {date(run.end)} ·{" "}
-          {number(run.count)} {vi ? "nến" : "bars"} · {usd(run.capital)} · {run.risk}%
+          {number(run.count)} {vi ? "nến" : "bars"} · {usd(run.capital)} · {run.risk}% ·{" "}
+          {run.spread || run.slippage
+            ? "spread " +
+              run.spread +
+              (vi ? ", trượt giá " : ", slippage ") +
+              run.slippage
+            : vi
+              ? "chưa trừ chi phí"
+              : "no costs"}
         </small>
       </div>
       {stale && (
@@ -435,9 +443,16 @@ export function ReportView({ run, stale }: { run: Run; stale: boolean }) {
           </table>
         </div>
         <p>
+          {run.spread || run.slippage
+            ? vi
+              ? "Đã trừ spread và trượt giá vào R và lãi/lỗ từng lệnh. Chưa tính phí hoa hồng và phí qua đêm. "
+              : "Spread and slippage are deducted from each trade's R and P&L. Commissions and swaps are excluded. "
+            : vi
+              ? "Chưa trừ phí, chênh lệch mua bán hoặc trượt giá. "
+              : "Excludes fees, spread and slippage. "}
           {vi
-            ? "Chưa trừ phí, chênh lệch mua bán hoặc trượt giá. Lệnh còn mở chưa tính vào báo cáo. Hệ số lợi nhuận hiển thị dấu gạch ngang khi không có lệnh lỗ."
-            : "Excludes fees, spread and slippage. Open trades are excluded. Profit factor is undefined when there are no losses."}
+            ? "Lệnh còn mở chưa tính vào báo cáo. Hệ số lợi nhuận hiển thị dấu gạch ngang khi không có lệnh lỗ."
+            : "Open trades are excluded. Profit factor is undefined when there are no losses."}
         </p>
       </section>
       <div className={styles.detailTitle}>

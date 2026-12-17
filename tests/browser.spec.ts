@@ -83,6 +83,69 @@ test("Going back before a manual entry archives it and preserves the earlier cur
   await expect(page.locator("tbody tr")).toHaveCount(0);
 });
 
+/** Drop worker replies while `holdAnalysis` is set, so a reload always beats the analysis. */
+async function holdableAnalysis(page: Page) {
+  await page.addInitScript(() => {
+    const flags = window as unknown as { holdAnalysis?: boolean };
+    const native = Object.getOwnPropertyDescriptor(Worker.prototype, "onmessage")!;
+    Object.defineProperty(Worker.prototype, "onmessage", {
+      configurable: true,
+      get: native.get,
+      set(this: Worker, listener: ((this: Worker, e: MessageEvent) => unknown) | null) {
+        native.set!.call(
+          this,
+          listener &&
+            ((e: MessageEvent) => {
+              if (!flags.holdAnalysis) listener.call(this, e);
+            }),
+        );
+      },
+    });
+  });
+  return (hold: boolean) =>
+    page.evaluate((v) => ((window as unknown as { holdAnalysis?: boolean }).holdAnalysis = v), hold);
+}
+
+test("Reloading before the analysis of an earlier candle finishes keeps that candle", async ({ page }) => {
+  const hold = await holdableAnalysis(page);
+  await openTrade(page);
+  await page.getByText("Thủ công", { exact: true }).click();
+  await page.getByRole("button", { name: "SELL", exact: true }).click();
+  await expect(page.locator(".dockBody")).toContainText("Đóng lệnh");
+  const replay = page.getByLabel("Replay", { exact: true });
+  const current = Number(await replay.inputValue());
+  await hold(true);
+  await page.getByTitle("Lùi một nến").click();
+  await expect(replay).toHaveValue(String(current - 1));
+  await page.reload();
+  await expect(page.locator(".event").first()).toBeVisible();
+  await expect(replay).toHaveValue(String(current - 1));
+  await expect(page.locator(".dockBody")).not.toContainText("Đóng lệnh");
+  await page.goto("/journal");
+  await expect(page.locator("tbody")).toContainText("Đã tua qua");
+  await page.getByLabel("Result").selectOption("open");
+  await expect(page.locator("tbody tr")).toHaveCount(0);
+});
+
+test("Stepping back and forward again before analysis keeps the open trade", async ({ page }) => {
+  const hold = await holdableAnalysis(page);
+  await openTrade(page);
+  await page.getByText("Thủ công", { exact: true }).click();
+  await page.getByRole("button", { name: "SELL", exact: true }).click();
+  await expect(page.locator(".dockBody")).toContainText("Đóng lệnh");
+  const replay = page.getByLabel("Replay", { exact: true });
+  const current = await replay.inputValue();
+  await hold(true);
+  await page.getByTitle("Lùi một nến").click();
+  await expect(replay).toHaveValue(String(Number(current) - 1));
+  await page.getByTitle("Tiến một nến").click();
+  await expect(replay).toHaveValue(current);
+  await page.reload();
+  await expect(page.locator(".event").first()).toBeVisible();
+  await expect(replay).toHaveValue(current);
+  await expect(page.locator(".dockBody")).toContainText("Đóng lệnh");
+});
+
 test("Dukascopy CSV, settings persistence and mobile Replay", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/settings");

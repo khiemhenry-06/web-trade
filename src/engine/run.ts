@@ -4,7 +4,7 @@ import { runBacktest } from "./backtest/simulator";
 import { methods } from "./methods";
 export function runJob(job: WorkerJob) {
   const { candles: c, input } = job;
-  if (job.type === "backtest") return runBacktest(c, input, job.start, job.capital, job.risk);
+  if (job.type === "backtest") return runBacktest(c, input, job.start, job.capital, job.risk, job.costs);
   if (job.type === "search") {
     for (let i = job.start; i < c.length; i++) {
       const a = analyzeAt(c, i, input, !job.method);

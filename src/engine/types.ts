@@ -98,6 +98,8 @@ export type Position = {
   moveAt?: number;
   closed?: number;
   setup?: TradeSetup;
+  /** Round-trip trading cost in price units (spread + entry and exit slippage), charged per closed fraction. */
+  cost?: number;
 };
 export type JournalEntry = Position & {
   note?: string;
@@ -132,7 +134,9 @@ export type Report = {
   trades: Position[];
   open?: Position;
 };
+/** Trading costs in price units. Spread is paid once per round trip, slippage on entry and on every exit. */
+export type Costs = { spread: number; slippage: number };
 export type WorkerJob =
   | { type: "search"; input: Input; candles: Candle[]; start: number; method?: string }
   | { type: "analyze"; input: Input; candles: Candle[]; history: number }
-  | { type: "backtest"; input: Input; candles: Candle[]; start: number; capital: number; risk: number };
+  | { type: "backtest"; input: Input; candles: Candle[]; start: number; capital: number; risk: number; costs?: Costs };

@@ -1,15 +1,24 @@
 import { analyzeAt } from "../confluence";
 import { L, fmt } from "../core/utils";
 import type { Candle, ExplainEvent, Side } from "../core/types";
-import type { Analysis, Exit, Input, Position, TradeSetup } from "../types";
+import type { Analysis, Costs, Exit, Input, Position, TradeSetup } from "../types";
 import { report } from "./stats";
 
+/** Price distance lost per round trip: one spread plus slippage on entry and on exit. */
+export function roundTrip(costs?: Costs) {
+  if (!costs) return 0;
+  const { spread, slippage } = costs;
+  if (!(spread >= 0) || !(slippage >= 0) || !Number.isFinite(spread + slippage))
+    throw Error("Chi phí phải là số không âm / Costs must be non-negative numbers");
+  return spread + 2 * slippage;
+}
 export function fill(
   input: Input,
   plan: TradeSetup,
   bar: Pick<Candle, "open" | "time">,
   amount: number,
   id: string,
+  cost = 0,
 ): Position | undefined {
   const d = plan.side === "BUY" ? 1 : -1,
     entry = bar.open,
@@ -46,6 +55,7 @@ export function fill(
     r: 0,
     profit: 0,
     reasons: plan.checklist.filter((c) => c.passed).map((c) => c.explain),
+    ...(cost > 0 ? { cost } : {}),
     setup: { ...plan, entry, sl, tp1, tp2, tp3, rr, time: bar.time },
   };
 }
@@ -113,7 +123,8 @@ export function closePart(
 ): Position {
   if (p.remaining <= 0) return p;
   const result =
-    (((p.side === "BUY" ? 1 : -1) * (price - p.entry)) / Math.abs(p.entry - p.initialSL)) * fraction;
+    (((p.side === "BUY" ? 1 : -1) * (price - p.entry) - (p.cost ?? 0)) / Math.abs(p.entry - p.initialSL)) *
+    fraction;
   const remaining = Math.max(0, p.remaining - fraction),
     r = p.r + result;
   return {
@@ -217,16 +228,24 @@ export function advance(position: Position, bar: Candle) {
     );
   return { position: p, events };
 }
-export function runBacktest(c: Candle[], input: Input, start: number, capital: number, risk: number) {
+export function runBacktest(
+  c: Candle[],
+  input: Input,
+  start: number,
+  capital: number,
+  risk: number,
+  costs?: Costs,
+) {
   if (!c.length || start >= c.length || capital <= 0 || risk <= 0 || risk > 100)
     throw Error("Kiểm tra dữ liệu và vốn / Check history and capital");
+  const cost = roundTrip(costs);
   let balance = capital,
     pending: TradeSetup | undefined,
     p: Position | undefined;
   const trades: Position[] = [];
   for (let i = Math.max(0, start); i < c.length; i++) {
     if (pending) {
-      p = fill(input, pending, c[i], (balance * risk) / 100, "sim-" + i);
+      p = fill(input, pending, c[i], (balance * risk) / 100, "sim-" + i, cost);
       pending = undefined;
     }
     if (p) {

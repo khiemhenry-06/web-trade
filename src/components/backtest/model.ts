@@ -8,6 +8,9 @@ export type Run = {
   provider: string;
   capital: number;
   risk: number;
+  /** Trading costs in price units; see runBacktest. */
+  spread: number;
+  slippage: number;
   start: number;
   end: number;
   count: number;

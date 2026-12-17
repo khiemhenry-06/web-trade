@@ -46,9 +46,17 @@
 }
 .fields {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) max-content;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) max-content;
   gap: 13px;
   align-items: end;
+}
+@media (max-width: 1280px) {
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fields button {
+    grid-column: 1/-1;
+  }
 }
 .fields label {
   font-size: 12px;
@@ -60,6 +68,11 @@
 }
 .fields button {
   min-width: 165px;
+}
+.hint {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
 }
 .chips {
   margin-top: 17px;
@@ -343,12 +356,6 @@
   }
   .metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .fields {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .fields button {
-    grid-column: 1/-1;
   }
   .scope {
     font-size: 11px;

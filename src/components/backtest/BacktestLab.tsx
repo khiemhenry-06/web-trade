@@ -14,7 +14,15 @@ import { ReportView } from "./ReportView";
 import { date, palette, windowFor, type Run } from "./model";
 import styles from "./backtest.module.css";
 
-type Options = { from: string; through: string; capital: number; risk: number; selected: Strategy[] };
+type Options = {
+  from: string;
+  through: string;
+  capital: number;
+  risk: number;
+  spread: number;
+  slippage: number;
+  selected: Strategy[];
+};
 type Task = { cancel: AbortController; worker?: EngineClient };
 
 function close(task?: Task) {
@@ -51,13 +59,23 @@ export function BacktestLab() {
   const [bounds, setBounds] = useState({ min: "", max: "" });
   const [capitalString, setCapital] = useState(String(initialCapital));
   const [riskString, setRisk] = useState(String(initialRisk));
+  const [spreadString, setSpread] = useState("0");
+  const [slippageString, setSlippage] = useState("0");
   const [busy, setBusy] = useState<number>();
   const [fault, setFault] = useState("");
   const [ready, setReady] = useState(false);
   const [run, setRun] = useState<Run>();
   const task = useRef<Task | undefined>(undefined);
   const stored = useRef<Candle[]>([]);
-  const options = { from, through, capital: Number(capitalString), risk: Number(riskString), selected };
+  const options = {
+    from,
+    through,
+    capital: Number(capitalString),
+    risk: Number(riskString),
+    spread: Number(spreadString),
+    slippage: Number(slippageString),
+    selected,
+  };
   const signature = JSON.stringify(options);
   const invalid =
     !from ||
@@ -66,6 +84,8 @@ export function BacktestLab() {
     options.capital <= 0 ||
     options.risk <= 0 ||
     options.risk > 100 ||
+    !(options.spread >= 0) ||
+    !(options.slippage >= 0) ||
     !selected.length;
 
   function cancel() {
@@ -108,6 +128,7 @@ export function BacktestLab() {
             start,
             capital: values.capital,
             risk: values.risk,
+            costs: { spread: values.spread, slippage: values.slippage },
           }),
         );
         if (signal.aborted) return;
@@ -119,6 +140,8 @@ export function BacktestLab() {
         reports,
         capital: values.capital,
         risk: values.risk,
+        spread: values.spread,
+        slippage: values.slippage,
         start: candles[start].time,
         end: candles.at(-1)!.time,
         count: candles.length - start,
@@ -177,6 +200,9 @@ export function BacktestLab() {
     if (!invalid && busy === undefined) void start(options);
   }
   const add = vi ? "So sánh chiến lược" : "Compare strategy";
+  const costHint = vi
+    ? "Mỗi lệnh trả một lần spread, cộng trượt giá khi vào và mỗi lần thoát. Ví dụ XAU/USD 0,3 nghĩa là 0,30 USD/oz."
+    : "Each trade pays the spread once plus slippage on entry and on every exit. For XAU/USD, 0.3 means $0.30 per ounce.";
   const rangeHint = vi ? "Theo giờ Việt Nam (UTC+7)" : "Vietnam time (UTC+7)";
   return (
     <>
@@ -233,6 +259,30 @@ export function BacktestLab() {
               required
               value={riskString}
               onChange={(e) => setRisk(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            {vi ? "Spread (đơn vị giá)" : "Spread (price units)"}
+            <input
+              type="number"
+              min="0"
+              step="any"
+              required
+              aria-describedby="cost-hint"
+              value={spreadString}
+              onChange={(e) => setSpread(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            {vi ? "Trượt giá mỗi lần khớp (đơn vị giá)" : "Slippage per fill (price units)"}
+            <input
+              type="number"
+              min="0"
+              step="any"
+              required
+              aria-describedby="cost-hint"
+              value={slippageString}
+              onChange={(e) => setSlippage(e.target.value)}
             />
           </label>
           {busy === undefined ? (
@@ -299,6 +349,9 @@ export function BacktestLab() {
             </button>
           )}
         </div>
+        <p id="cost-hint" className={styles.hint}>
+          {costHint}
+        </p>
         {from > through && through && (
           <p role="alert" className={styles.warning}>
             {vi ? "Ngày kết thúc phải từ ngày bắt đầu trở đi." : "End date must not precede start date."}

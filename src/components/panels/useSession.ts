@@ -22,8 +22,10 @@ export function useSession(chart: RefObject<ChartHandle | null>, key: string) {
   const current = useRef(book),
     snapshots = useRef(new Map<number, Book>()),
     session = useRef("");
-  const [loaded, restore] = useState<{ key: string; time: number }>();
+  // `time` is the latest saved state, `cursor` the Replay position written by the trade page.
+  const [loaded, restore] = useState<{ key: string; time: number; cursor: number }>();
   const restoredTime = loaded?.key === key ? loaded.time : undefined;
+  const restoredCursor = loaded?.key === key ? loaded.cursor : undefined;
   const failed = useRef(false);
   const { capital, lang, award } = useApp();
   const t = (vi: string, en: string) => choose(lang, vi, en);
@@ -80,7 +82,7 @@ export function useSession(chart: RefObject<ChartHandle | null>, key: string) {
     let active = true;
     session.current = crypto.randomUUID();
     if (!key) {
-      restore({ key, time: 0 });
+      restore({ key, time: 0, cursor: 0 });
       return;
     }
     db.sessions
@@ -93,10 +95,11 @@ export function useSession(chart: RefObject<ChartHandle | null>, key: string) {
           current.current = row.book;
           render(row.book);
         }
-        restore({ key, time: Math.max(row?.time ?? 0, Number(localStorage.getItem(key)) || 0) });
+        const cursor = Number(localStorage.getItem(key)) || 0;
+        restore({ key, time: Math.max(row?.time ?? 0, cursor), cursor });
       })
       .catch(() => {
-        if (active) restore({ key, time: 0 });
+        if (active) restore({ key, time: 0, cursor: 0 });
       });
     return () => {
       active = false;
@@ -286,5 +289,6 @@ export function useSession(chart: RefObject<ChartHandle | null>, key: string) {
     reset,
     current,
     restoredTime,
+    restoredCursor,
   };
 }

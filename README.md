@@ -37,7 +37,8 @@ Dữ liệu người dùng được lưu trên trình duyệt theo địa chỉ 
 
 - Replay lưu vị trí, lệnh đang mở và lịch sử theo nguồn giá, mã và khung nến. Khi chọn một ngày ngoài khoảng dữ liệu trực tuyến đã tải, ứng dụng mở phiên riêng cho khoảng mới. Bài tập, ví dụ và Live mẫu chạy trong phiên tạm.
 - Khi tua ngược qua điểm vào, lệnh còn mở chuyển sang mục **Đã tua qua** trong Nhật ký. Nếu quay về giữa một lệnh đã đóng, ứng dụng tạo một lệnh mô phỏng riêng để giữ nguyên kết quả và ghi chú cũ.
-- Auto xác nhận tín hiệu sau khi nến đóng và mô phỏng khớp ở giá mở nến kế tiếp. Thủ công dùng giá đang hiển thị. Backtest xử lý lệnh theo OHLC. Nếu không xác định được thứ tự chạm SL và TP trong một nến, hệ thống tính SL trước. Kết quả chưa trừ phí giao dịch, chênh lệch giá mua bán hay trượt giá.
+- Auto xác nhận tín hiệu sau khi nến đóng và mô phỏng khớp ở giá mở nến kế tiếp. Thủ công dùng giá đang hiển thị. Backtest xử lý lệnh theo OHLC. Nếu không xác định được thứ tự chạm SL và TP trong một nến, hệ thống tính SL trước.
+- Backtest có ô **Spread** và **Trượt giá mỗi lần khớp**, tính theo đơn vị giá của mã (ví dụ XAU/USD `0.3` là 0,30 USD mỗi ounce). Mỗi lệnh trả spread một lần, cộng trượt giá khi vào lệnh và ở mỗi lần thoát. Mỗi phần chốt bị trừ `(spread + 2 × trượt giá) ÷ khoảng cách SL ban đầu` nhân tỷ lệ phần đó, nên SL thành lỗ hơn 1R và lệnh về hòa vốn thành lỗ nhẹ. Mặc định cả hai bằng 0 nên kết quả giống bản cũ. Phí hoa hồng và phí qua đêm chưa được tính. Replay và lệnh thủ công chưa trừ chi phí.
 - Các phương pháp gắn nhãn **Beta** dùng quy tắc nhận dạng thử nghiệm. Có thể kiểm tra lại từng vùng bằng công cụ vẽ và nút chấm điểm trước khi bật lớp phân tích.
 
 ## Nguồn dữ liệu
