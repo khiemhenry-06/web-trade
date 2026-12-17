@@ -1,0 +1,66 @@
+.toolbar {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  width: 41px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 3px;
+  gap: 5px;
+  align-items: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  container-type: size;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.separator {
+  width: 21px;
+  min-height: 1px;
+  background-color: var(--border);
+}
+.toolbar button {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  height: clamp(26px, calc((100cqh - 22px) / 15), 35px);
+  width: 31px;
+  border-radius: 6px;
+}
+.toolbar button:hover:not(:disabled) {
+  background: var(--panel2);
+  color: var(--text);
+}
+.toolbar button[aria-pressed="true"] {
+  color: var(--purple);
+  background: #875fff28;
+}
+.toolbar svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+}
+.toolbar .grade {
+  color: var(--cyan);
+}
+@media (pointer: coarse) {
+  .toolbar button {
+    height: 34px;
+  }
+}
+@media (max-width: 500px) {
+  .toolbar {
+    width: 34px;
+  }
+  .toolbar button {
+    width: 29px;
+  }
+  .toolbar svg {
+    width: 16px;
+    height: 16px;
+  }
+}

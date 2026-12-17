@@ -1,0 +1,223 @@
+.chart {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--text);
+  overflow: hidden;
+}
+.viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  container-type: inline-size;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+.legend {
+  pointer-events: none;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  max-width: calc(100% - 94px);
+  position: absolute;
+  left: 13px;
+  top: 10px;
+  z-index: 2;
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-shadow: 0 0 5px var(--bg);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.symbol {
+  font-family: "Inter Variable", sans-serif;
+  font-weight: 650;
+  font-size: 13px;
+  color: var(--text);
+}
+.symbol span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.ohlc {
+  display: inline-flex;
+  gap: 8px;
+}
+.ohlc b {
+  font-weight: 500;
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.reset {
+  position: absolute;
+  right: 75px;
+  bottom: 32px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.reset:hover {
+  background: var(--panel2);
+  color: var(--text);
+}
+.reset {
+  z-index: 3;
+}
+.canvas[data-drag="true"] *,
+.canvas[data-drag="true"] {
+  cursor: ns-resize !important;
+}
+.canvas:not([data-tool="cursor"]) {
+  touch-action: none;
+}
+.canvas:not([data-tool="cursor"]) * {
+  cursor: crosshair !important;
+}
+.canvas[data-tool="erase"] * {
+  cursor: pointer !important;
+}
+.tip,
+.hint,
+.report,
+.note {
+  position: absolute;
+  z-index: 5;
+  font:
+    12px/1.5 "Inter Variable",
+    sans-serif;
+  background: color-mix(in srgb, var(--panel) 93%, transparent);
+  color: var(--text);
+  border-radius: 10px;
+  backdrop-filter: blur(15px);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 21px var(--shadow);
+}
+.tip {
+  pointer-events: none;
+  width: min(265px, calc(100% - 18px));
+  padding: 9px 11px;
+  border-left: 3px solid;
+}
+.tip div {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tip strong {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hint,
+.note {
+  display: flex;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+}
+.note {
+  width: min(310px, calc(100% - 14px));
+}
+.note input {
+  flex: 1;
+}
+.hint {
+  width: max-content;
+  font-size: 11px;
+  color: var(--purple);
+}
+.report {
+  width: min(342px, calc(100% - 16px));
+  max-height: calc(100% - 56px);
+  top: 44px;
+  right: 10px;
+  padding: 13px;
+  overflow: auto;
+}
+.report section {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+.report svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  align-self: flex-start;
+}
+.report header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.report p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 3px 0 8px;
+}
+.report b {
+  font:
+    600 22px "JetBrains Mono Variable",
+    monospace;
+}
+@container (max-width: 635px) {
+  .symbol {
+    font-size: 12px;
+  }
+  .legend {
+    font-size: 10px;
+    gap: 3px 9px;
+    left: 9px;
+    max-width: calc(100% - 63px);
+  }
+  .ohlc {
+    order: 3;
+    flex-basis: 100%;
+    gap: 6px;
+  }
+}
+@container (max-width: 370px) {
+  .legend {
+    max-width: calc(100% - 40px);
+    font-size: 9px;
+  }
+  .ohlc {
+    gap: 4px;
+  }
+}
